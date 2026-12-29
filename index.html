@@ -30,17 +30,22 @@ textarea{min-height:110px;resize:vertical}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .go{width:100%;background:var(--blue);color:#fff;font-weight:600;font-size:18px}
 .plain{width:100%;background:none;color:var(--link);margin-top:8px}
-.note{background:var(--tint);border-radius:14px;padding:12px 16px;font-size:15px;margin:0 0 16px}
+#gate{text-align:center}
+#code{width:150px;margin:16px auto;text-align:center;font-size:36px;letter-spacing:.3em;padding-left:calc(12px + .3em);font-weight:600}
+#gerr{color:var(--red);font-weight:600;margin:12px 0 0}#gerr:empty{display:none}
 .hint{color:var(--sub);font-size:14px;margin:8px 0 0}
 #err{color:var(--red);font-weight:600;text-align:center;margin:0 0 12px}#err:empty{display:none}
 dl{margin:16px 0}dt{color:var(--sub);font-size:14px}dd{margin:0 0 12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 <header><p class="app">운동치료학</p><h1>오늘 배운 것,<br>5분이면 됩니다</h1><p>객관식 2문항과 한 줄 서술 1문항</p></header>
-<p class="note" id="demo" hidden>연습 모드입니다. 구글 폼을 연결하기 전이라 답이 전송되지 않습니다.</p>
 <div id="quiz">
  <div id="tabs" role="group" aria-label="차시 선택"></div>
- <form id="form" novalidate>
+ <form class="card" id="gate" novalidate><h2 id="gtitle"></h2>
+  <label for="code">수업 시간에 알려 준 숫자 두 자리를 입력하세요</label>
+  <input type="text" id="code" inputmode="numeric" autocomplete="off" maxlength="2">
+  <button class="go">들어가기</button><p id="gerr" role="alert"></p></form>
+ <form id="form" novalidate hidden>
   <div class="card"><h2 id="title"></h2><div class="two" style="margin-top:14px">
    <label class="f">학번<input type="text" id="sid" inputmode="numeric" autocomplete="off" maxlength="20"></label>
    <label class="f">이름<input type="text" id="name" autocomplete="off" maxlength="20"></label></div></div>
@@ -53,82 +58,61 @@ dl{margin:16px 0}dt{color:var(--sub);font-size:14px}dd{margin:0 0 12px}
  <button class="go" id="again" type="button">답 고쳐서 다시 제출</button><button class="plain" id="next" type="button">다 했어요, 화면 비우기</button></section>
 </main>
 <script>
-// 구글 폼 연결 값
-const FORMS = {
- "1-1": {
-  "url": "https://docs.google.com/forms/d/e/1FAIpQLScVFC4ZG9r_W2RiUuLJO9fRpY_t3RnaF5oUeOJx1u3f-i4a_g/formResponse",
-  "sid": "entry.1940985792",
-  "name": "entry.1528697803",
-  "q1": "entry.1795372338",
-  "q2": "entry.235892230",
-  "w": "entry.227247769"
- },
- "1-2": {
-  "url": "https://docs.google.com/forms/d/e/1FAIpQLSdZbpHgqN-JHOPa8AJjQi347XT8ljyuU-MuGSIAYjK3geoLVg/formResponse",
-  "sid": "entry.1040344622",
-  "name": "entry.985831020",
-  "q1": "entry.1619528957",
-  "q2": "entry.1759306174",
-  "w": "entry.1154480974"
- },
- "1-3": {
-  "url": "https://docs.google.com/forms/d/e/1FAIpQLSd7T3k9UtVuB_eKQaFLgq_PhKtF4iUVj0OUSyH9iyN37Jhvsw/formResponse",
-  "sid": "entry.977101967",
-  "name": "entry.1939755461",
-  "q1": "entry.1577884981",
-  "q2": "entry.607975725",
-  "w": "entry.7325837"
- },
- "2-1": {
-  "url": "https://docs.google.com/forms/d/e/1FAIpQLSf7dBLIjDrf0L-XQhw5MWRgpEXFj_guNyHAToNVdaEV3p7OOw/formResponse",
-  "sid": "entry.1411542860",
-  "name": "entry.2008557574",
-  "q1": "entry.422721139",
-  "q2": "entry.825955093",
-  "w": "entry.325715169"
- },
- "2-2": {
-  "url": "https://docs.google.com/forms/d/e/1FAIpQLSfyHsqL9ms0aPtQH_ARzHRi1QdBimjToSbPspqu78024A5yxg/formResponse",
-  "sid": "entry.99755511",
-  "name": "entry.2105061378",
-  "q1": "entry.1812196969",
-  "q2": "entry.1966113189",
-  "w": "entry.1419346238"
- },
- "2-3": {
-  "url": "https://docs.google.com/forms/d/e/1FAIpQLScwzHUJVsV8GmUrvMMA5FhnQ1QgNJGIDgnUCt6gxg_J132fXQ/formResponse",
-  "sid": "entry.1551894764",
-  "name": "entry.752198052",
-  "q1": "entry.119130204",
-  "q2": "entry.1162310420",
-  "w": "entry.588549105"
- }
-};
-
+// 문제는 차시별 입장 코드로 잠겨 있다
 const DATA = [
-  {"id":"1-1","t":"운동치료의 이해","q":[{"q":"운동치료에 대한 설명으로 가장 알맞은 것은?","c":["건강한 사람의 운동 기록을 높이기 위한 고강도 훈련","전기나 열로 통증을 줄이는 치료","기능 회복과 손상 예방을 위해 계획적으로 적용하는 신체 움직임","치료사가 환자의 몸을 대신 움직여 주는 치료만을 뜻하는 말"]},{"q":"뇌졸중 환자가 발 사이 간격을 점점 좁히며 넘어지지 않고 서 있는 연습을 한다. 주된 운동의 종류는?","c":["균형운동","신장운동","유산소운동","관절가동범위 운동"]}],"w":"직접 보았거나 알고 있는 운동치료 사례 하나와 그 목적을 쓰세요."},
-  {"id":"1-2","t":"ICF로 문제 파악하기","q":[{"q":"무릎 수술 후 환자의 무릎 굽힘이 90도까지만 된다. ICF에서 어디에 해당하는가?","c":["참여 제약","신체 기능·구조 손상","환경 요인","개인 요인"]},{"q":"무릎 통증이 있는 환자가 매주 나가던 배드민턴 동호회에 나가지 못한다. ICF에서 가장 알맞은 것은?","c":["신체 기능·구조 손상","환경 요인","개인 요인","참여 제약"]}],"w":"계단 오르기가 어려운 환자에게서 원인으로 의심할 수 있는 신체 기능 손상 하나와 그 이유를 쓰세요."},
-  {"id":"1-3","t":"임상 의사결정과 목표","q":[{"q":"측정할 수 있는 치료 목표로 가장 알맞은 것은?","c":["무릎 상태를 많이 좋아지게 한다","2주 안에 난간을 잡지 않고 계단 10칸을 통증 3/10 이하로 오른다","근력운동을 열심히 한다","통증 없이 편안하게 생활한다"]},{"q":"검사에서 모은 자료를 해석하고 임상적으로 판단하는 단계는?","c":["평가","중재","결과","병력 청취"]}],"w":"무릎 통증 환자의 단기 목표를 한 문장으로 쓰세요. 행동, 측정 기준, 기한을 모두 넣으세요."},
-  {"id":"2-1","t":"조직 손상과 치유","q":[{"q":"발목을 다친 다음 날 붓고 열이 나며 가만히 있어도 아프다. 어느 치유 단계의 특징인가?","c":["재형성기","증식기","염증기","치유가 끝난 상태"]},{"q":"증식기의 조직에 대한 설명으로 알맞은 것은?","c":["새 콜라겐이 만들어지지만 아직 약하고 배열이 고르지 않다","손상 전과 같은 강도를 이미 회복했다","새 조직이 전혀 만들어지지 않는다","최대 부하를 견딜 수 있다"]}],"w":"조직 치유를 늦추는 요인 하나와 그 이유를 쓰세요."},
-  {"id":"2-2","t":"단계별 운동 목표","q":[{"q":"염증기의 발목 염좌 환자에게 가장 알맞은 중재는?","c":["한 발 점프와 착지 훈련","통증을 참으며 끝범위까지 강하게 늘리기","최대 저항 근력운동","손상 부위를 보호하면서 통증이 없는 범위에서 부드럽게 움직이기"]},{"q":"재형성기의 주된 운동 목표는?","c":["부종 조절을 위한 절대 안정","근력과 기능을 높여 활동 복귀 준비하기","모든 체중 부하 피하기","수동운동만 유지하기"]}],"w":"증식기의 발목 염좌 환자에게 적용할 운동 하나와 주의할 점을 쓰세요."},
-  {"id":"2-3","t":"안전한 운동 적용","q":[{"q":"환자가 운동 중 가슴 통증과 어지러움을 호소한다. 가장 먼저 할 일은?","c":["운동을 즉시 중단하고 상태를 확인하며 응급 대응 절차를 따른다","강도를 절반으로 낮추어 계속한다","남은 세트를 마친 뒤 쉬게 한다","다음 치료 시간에 다시 확인한다"]},{"q":"운동 후 늘어난 통증과 부종이 다음 날까지 24시간 넘게 이어진다. 알맞은 판단은?","c":["정상 반응이므로 강도를 높인다","같은 운동을 같은 양으로 계속한다","부하가 지나쳤다고 보고 상태를 확인한 뒤 운동량을 조절한다","통증을 참는 연습을 시킨다"]}],"w":"운동을 바로 중단해야 하는 징후 하나와 그때 먼저 할 행동을 쓰세요."}
+  {"id":"1-1","t":"운동치료의 이해","s":"v2jabdHRm525T+VRFXpxwQ==","v":"Nwv49FQ/ImWFNVOL","d":"KXn5/TYS6MYrqWS/nCzshOK3Z2eXrD1dCzcflaf+jH6R8/psgWOCavhfaLvAZZ/UGIB0IuT5EAav/gWqOSYIw8s410VrT7YLCCeN5ThoPlOAUenjEmRuuwTcgO7NPzQx2TiaRT1kU97FfvucN8f+l2090ik2uxC3h/qFGHf9oueVt54yj0LG5c996845tPaiieD44B28BYKiubhswyz6o2coqLC1jIby6dHcTke1MCmWNk/ecqcZ81ImOGv5M3GSHPZXtbyOmf9wJmDi5p8bmPUoCK/JtkOYLd2eWdZoz/sd0RW3XHxeW4GA5Oy2zgu13azLR5TJ9uMUi4a7qVHjVZW8Bo9a/h32XYtV33LnrJPhSoqy0Ifw9bgkF8MedpI1CSs+EE3UjNwcEH/6SqNyjS3BkC8MOT5fyLXNC4841ShcpqLEiCOSjxSvZJAc5aNUA+hXE5+h0LhEpP1s8kALmfh6K1S6mal2NpUeu5Hulwu8RiKrHCxdolyEBy6E345nueEWdb5C9p1KHBgCI/hbbgVSEfbM+cvZsZsMOQiY0C/F5Ap4qoCeuw6Z0n+HE4RQKOAk9T/c9a/YZsWBmMUtIDVhRK6DnJxq8ma9cwJLky/h/IiINd1Hy3LEkascFTPsw/bTrNDr+uUlK0YPqKybeE0SUPgNNnuACK7+fUITdZHAviYNc94c1DCF+krxdKr7He12ZIKeMiZGi5/r1O98071OSj+2272e3mBMUHrkPVq4my+oZbUGa3KHOAhJ9uF3VZehZAfnX6BhGaSbx0xovrK3ZkdGoyT5JI80vZ2Qc3dNF9q5+a/mZs9i2/tckmGzHfNhGrR1VpMRrhkQozyrdxFTqziJIfBmgbYYqgPAn6VC5eQN/+pl4bfhsAV+x7ldC131lWf1ZF7VgdPzjs2ZhL2K8Nmz2oS+xg7dyjmq6PF3dH2DO22d/OcFhAWaEsnAPOfDnHLVgjtus8exhniRzORfS+0Z6w4znoWGMF5UScnKGIO24WybjgXC8H18yvTOEqlmsa41hJ/YZVA/LE5lAfg4LhcajJsrbOhFUl7sg/9d4Wa5g2VUOpSKaCY6V7qFFQLNIiKbmArVWX3VIFQT38Jj2sc0fEWqA+KvGnFmdSO9DlbrUJpj9fFXvDLLEDdk2Tjf4C+dugGoieB/EfeS7SIzZUOL30UEh1jVKb1gx8dNcE7k/ysP3aTNr/FDzsDHjY6yw/2eGAq4fo5LMUOJA9hGAKMV0vwzQNrP1Foy21FAF5o="},
+  {"id":"1-2","t":"ICF로 문제 파악하기","s":"6e7Wd5Rjpj2xpCcgpE7TYA==","v":"EfIGcJ9fbWYv9gwq","d":"CwhFpj5RcxsMNTuxE0Xf7vHSQ6BoamgDuKoAIp8Cvv05RoV8OhBpb+uoc7KTGRLp5zVCVVe7EWcWAauRTqM9UoM3+HF5mS9odbZm9Ed1pp7jSavVylXYuRaagewgQGG8+q1aXEgNQ12xKCsJTmk+CMwHp1FV1hnbb70rmdy5brE3VddX97RLgZAHhWyleUca2gU44OZeJz4Avjvu8itJsxzFaS/Az1mRs8+pg0rVtA06GxBFgxCOU644OMjSL0luEczR4YVon1u5mkGVyoP1mmc9WcfyyqJNn8u0FRF2jNrJ8GsRPtHdQ3zV3V/ceNFWCTVfbq8AO/O4w+tJeTzt+uK3Ftgml+hH76kP5YfHWD6NbeFI48FHBI7C8SiXil2fygv3rq3hNLrsTkNMwFs3XotMFQY6S5AF30ercTLLjv+au8sT/oVAksS5dUFj2YfLNzkOnVw1K2MZb8PrM//1gg8Ns8cpnb+7kZ8/5Z02YxgcwmVAZftJK/DRgauWDq/Qbi6G+H4HZ5GwkB1oCPTfdtVHCfDo6g3c9x9LNIMQY76GCiiDlZTMX9OVbwxoKkA2L5FyqWiwnTzU0JZbuGIJ+8Yn2XLPIRJKzZe3ONev7HYIT99/E+3BDohRLBTaBo0Sk3Ck6QZ+HTZkPG4T3V7xWcLPQMZBJDZ15ujM3qlO0C7z0qcD9oYvK8FvIhJcPq4jtMyRRcI572uWKWWl7TJ7YvJzQmB8faMMstX6FNNvEIgM8HeXMSPpBHL+8F1fZicxuSZVtgfc0lG7vCFYmVv350d9ITuTaQ0BgEsyTPv8NAaryDUfMk6jHsuymfN2yYK+LbYsvPeZT6KuOFZHN30QShsAwgyFFZDD69NKXYc4d34nNyg4RUe/g3aS7vh9dUFMML2PejcVsXvkCcF9M6kBp6I9HsGcCU2d01QD0PeDKHYN3a8/05WjCNLk+vhvnxSC/3FahosSxSFXHfYsYxelcO/aO8pCPRSQPgYkHONCEnuiCCLAdX2zTqVJiz7pQgO1d59o8M62T0G4Tor4DtrWFNozS3OYO7zhr6igFVm7JuRGwoY4Txu3xmevLhXtMR82m7P4qzAx2WIDYnaZ"},
+  {"id":"1-3","t":"임상 의사결정과 목표","s":"fNjDEies5Ha5fP50ztGLwg==","v":"7Tc3Cmr1kO/1MZzn","d":"Kgjaq2Bvuc/B27vb7h3v76BPCW1BZC4ctBcKT6IvF0HpH3jP8bLK8+yRQeg+njrw12f4ks3U69mJcKxenWuX515VX7iveXreLIFX6MOs0dbMmMx0A/9/mxwTDkvuwl7fQ/6e0vivItsJ30YhFU/96lXljVa3+luuu6SVY81znWpbMDgPYalNrnYJrhHBUG33aGnC3Bpp8/beC8FDommVBX8DRRg5T7luPCUIUAJeN4XWJ3FhuGX5qx0ViC5hn2CBeXQPkF268ePvmlTXSq+dMH1ci+ELOXWLbVwHcxD7dw8ZiXIUYCbAcA+Pk0pHgsGDZCaIuvzhEAddElVUdzzWZXvZeKHvu5A1oK+qIPPdBBEuuqyBbZiGsjipl9VHYgj6UfJb7PCEvAPZCvSP+KfGAtpknm33JDZm2sy4OVjAAiYJljVUYMR94wzl1Cd3DTEjNVYqNbMgWgYMxtfODxMQFPS6+cVOHlhTuESjFhrl+K+XA3TKuv1Nb9ukdvTL7dfC5IDj3sjdMQQicUGuOvkayrw+1rQEz/lyJevP+eL4OWjzGNJxQadRUA79m76+3DF/GBEpVjQga93M2vEekcVe1ZQ1YxJIr/nZkKPvWeb9rAdhuWKr8C9TFT2DQTPxZDLcQTeqcerCqJWqHlOLodGD77IPzyGvLNqcYNHfhlCeu3ouxYCKE6jaobfbxVW1VLzDAWlf6Q1lrOU3h1ybRPRyhMGafMUGZ6PNpeACwUaNI4tnz+45QVRVYDbKdAx8V5xag8t7KxRm0tCWNCCePBq3ERnDo2Ed2YQWyMmsfzFNl8YE3EL32AZ2tQ1EJ0khuyiT224iA1dgaGbPz+AoTWqjtQYbJOKsOAOr2PLnPNgwV7ws2HEAhLaE9e7GsEUoMwT+/i/D1EsxPpA9rw1iDSVYKIXx73B79nQR0oCDqMwWwL5EtvjzIZp7qxCeTD6+Y9W0v4zIFyhAdTB213+URGcGNjmTKXKz+XvUd2bYZCEVor7JXwpid5SLL1DvCZCTFUyAdek6zTJvliYrmmhQQ1cg1K95nc6FZVL0asZ5trAqCXaKO55YnCwEAGy0wDTn"},
+  {"id":"2-1","t":"조직 손상과 치유","s":"hhBXRHDYj4pWGwoNRMSgHw==","v":"IBSpgg5Ym4f7tYY1","d":"XjSKNFXX9RCd7Pj0AaL1jT4zm7o6pAsV2Bkof6ehfAgRjJs4zPewMBzge9kKrXf1QUSlX28sXsX5afpMNpHwjY8aHDmuUzFrQ7QlwhLrFucMzy2Z+xu4oC+AERUwNlDfmcI0LuXEXg9FryfEt33L+3+M7M9iKvyQvCIMPGZQIa39sDKwyJbyb6K1miZ7Vf/K2tmuthg71MD537G0nQ72kC+T57b4RF+r1DW4eWYzb47w5zv/zJcILgvVNHLVFOsSd1VsDJ/7cDdfMqBYjRiz0OB6Io501cl2aJgCkEQZCr7HdwtpLXT/I9DdoA5r9smp9tGQR/c+MalryEMzpjAcOfzWu6SFKX3kRJ/6dF7+BqwCOzcPtVUCKbtsMgYxKzymhrZMF0PtVNDHWZcdKUd8pdDdOJTBP6b02VoOtgxFr/sio3oalHhtgHdtW4GdJdW2DN8qTD+3e30Iyk+MOAv6FdshZ9gbzRsMOS13TFwLpbC7o8zCYFtvO4JNtQdU5M11hdLSfghLquxsbo1gAfaxDAkEl1u1J517+lzLndjgjhGVvgF0cRqnwWgRSu8BxjqMB6BZOZrC2b9dfKixrtF40DSfmiv+m3ZwZJDlKJCrgmjJHIT8yjrku0yAx5daM7+zHTRstVPZIFyJeAaoK4DwX/CypQqalkASUwMTiEWHC506G2oWVIE+P6XOeBilBQewrlXtGRoD4cSCy66Vf1Y04ah7vLShmCt5HYRe2vrS6Htl8D/RsGMGeywFmf8SU4P0RJORJdsjVQqU9ZWtunsPPsuJ23e4IDYQ0QqoJTF+3sOXSYpsgbm79aiIqJpeFnYhGwzEwxaYZpkAwoL51Uf8qqplYbchFYw3bH5fk/OXDYhq19xFym9XpdYm+02OU3XmJaHrntQ7i8Nk+EtJYjIXr64TMNxkyjgxe/iTHFk0QmYbDY9rjy4LVXjA8fVqCUN8Oeqa+wNIRDApGuBd5lV1xEIUVgVTWPUkJ8uo+XUuVNIWWvc0txUVCvdofy+zsGFPpTZ/fecj5ZpK4PMKLVgNXWbMcRdtN8Xm7LRdne3DV6E24wtPB50JxRbYu6gaTRFLc52e/4SNycY0q2k3"},
+  {"id":"2-2","t":"단계별 운동 목표","s":"R3N3+Xz98HTjSjbgqzPwHA==","v":"rHpPvNA8G3Kg5uKU","d":"0dXm5gMiEBue5dqwwK8bjKbZaz9BfHBzuZHl/mNddLnkuw4PF2uMkKAyL+4NjK44eC0xpDAdg05LvMW4kgV+dW0f8m8ilRRY1zu8J+0/Bm5NRNNQHh7QgnYU/LceM9gFCJiuRCORuaJaHZV1qoa/55HRcucpVT5tEgTY1R1J1jJ5BQIgHzXFFenBC0wBVj2ayTZy7W+s+zkJoNnI0yEEnU/KdhEcFxujqYhe5HGWf2Uqd2+uCpvA+wwQYhfmeQp61fWtSABTKv4RnP6dEo7xlXvHo85vRUSHTMVDMMPt8pOxChI/5hmU4Q6+xwhr4ULXPkmBZLbpka0xUMIcRNAyfRVLcTNIqpYCpLeM/DPGLPpN8AK5ZJB4tCsz4fXvLfrD+dlXQN87VBIX/sdqz5rgP/JP2gISnNlrOYDVi2sft+nH5RMRyJYtkUK0D99MfslI0hIOWN2Jb4TPayXsCvzsZPmHHD0onU6pM6QeS5+o/4dHjoBCccPzweBPly8eX6y9hd7Pn1tGqBpzyuxdNBfPQYrd5KxLb4R9kci7DrYvTfdF8S0jPBif+ID7oVlZ6JVHU+qMNc4GP6oWvrfRAESOcEz6kxsvLPeC0X3HraXfaGNy5FRQYCMlgA/WfqmpfxHZx9Ej9pMuKm9IOBNLElzGNlR5IdP8Z7eixcroxRy/S3s7B0UhtkSX/AI8U5dwCn/AytvV1jVxnBoT4jFHUSAwV7d+pFGsJFjJbw5vIFnJAqLNGuJLjlKYyGhJaib8KJv9rUZgFCbRZFeFIIa8peTfxWfe1nX6YUYo3LkoHQdgucluSZDvSZ1c2h0eEEeeDtxn46Kzu1nyamR7peVgV6+4jDzrVFgd5QuzUBIs550Rsa0F9r1iu2Pl9DVKCqEp80pn04KL/kE6NlwOvja6TaFujO0ZtjhQ+zsEt6e7YpcGYo5s31za+JWHMjD1rwgFT475rhzCv/0A7ZVUwSByZfDLPms1FF164WzX962RIw/Tl/VPckioZHkN3Z8CLAWC4QylDZ/Ba3JDXp3s9r+bgMz9COiEOXCs+B0b+sADzGwT/WW+1UmypR8aHBSOaT1Itb32gDKVPYpSYNZI7A6l1SJ32AKMF8r+2YbDOkDm7/K25Z7VW/g4ZWQp1xjUo95D7bOgbby74FfCSQ=="},
+  {"id":"2-3","t":"안전한 운동 적용","s":"2D3IzO95ikf5BUJpEg+QMg==","v":"51yYkpV3AOSxMHP6","d":"uf3A2p5sTpk6eJpoM2qGYm/EZo3TgI9CJE1tTBQbdICNCkCW0GaAHoKBlwxwSggWOVZsM9OcgT6j4QTg0K2CUxc4sJFxljkeO623eWgc+D9Wp2ze73NqZI1R/9gZLjXPcJd97jxsWJB5bX67C0dHFC04Tkh+f8hkzKEVd7Dcw9GSB7BMuPjlXjIXlUxAHAS+dU5ALTSleQQvLCmp7/R7KA2xz0yR7SCaQBMrjFZuyzKMvmvhhCEizeLRcyJxkiHhR/BUehbveuV1HAzJRKP+D7lw3U0+CPRzlJnvj6bauticqSikVcgZpVMlOEEkx3OTwib0igdDATBEgpR42U5AJeqqoWWc1s2Z0y7X9THGoSyFA7jTSQJ38zqE3ePpJUNNxQ5mE79BZ61P6ZriOgAs3DlXBMa9R28o0US9pJBY0nkXQkCdGbUVnmRQSANBKmQy/hLmWdjdNAkqZu07vD5+aEnRiVgKcPoiqPqF2aNKJh7BX2D8w11urDuWhAFB8wuAMn658TuiWki1xeyxODZO05Qsm1Jv6M8KR7OoEk7nEXByR8Qdff8a7KgUqfEageLssKNUX+ZznFj+CbwtYFD0xAQpDGGCNBkCtPRy6iMjd4fK2Utl3wVtP0Kc6aVTfg2tte1fIWhrl3+qA5rQ49wSlywTKK6ZmGpr4f4Yc1/TNhcousg/HniMn8MsLYRbnRtMIzYOGdRiqtlREmrB26WE65UuU6koP5kaEpDkNS9pK18ID4z5L0ZNzTy9eoKHnCOnrU2p0RJiYp3LvhzKciUgrIBr2WEVWmW4V6sCe6HNPwCY9PCRlXwDJwJdJi06I+874RyUpeftZEhpvhcHYqv5SG6YdJ1isAIPkQfNE3SVBVLkX7e6iCcVFLMjFqtBDI51//a7h/ny3evBpmccBMdvJqH8dfIGofG1LUm5TcbAAe8QsOxyiz/4pVK7M+B4wkyBzEJeNcLa4iSpqW/6Cr8Z9fkwfRDVpDtRuV4Nrq5bnB9wdLyoQ9wuxIiV0O7N2cTr2rGI1o7HKtOAEd/ooLU/623KEDUPz+S0Ph/nd1Hk0dCsXrz8uIRdJ+6Op82RDnxLmgKDVFCSAgU3s85Zgu5dQkD7KOBYmGI83tQA1hW7XlgkqFnSwmmQuje3HMQxRD81gu6HrQvkhhja66FyVm1qF2IR8XAyLdgSBUKKYTP/mTv/AOXFMJTd3ybcgrucstc8oIAsmINe+4i1sy4aUYJ2Og2Om/fuKMo871ZfuXfRmeQ364DlCmdPHoJYmTamSV5MR1sAgr9lJgThV013H6P6vis3g8CGl01gipIjva41LWgJt8BUApakahQ20NQuzyCuClX4b6BQ+fyUp3owBrWQR69cGEriiOTCIiN9"}
 ];
 {
 const $=i=>document.getElementById(i);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 let cur;
-const live=()=>FORMS[cur.id];
-function show(id){
-  cur=DATA.find(s=>s.id===id)||DATA[0];
-  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.id===cur.id);
-  const [w,n]=cur.id.split('-');
-  $('title').textContent=`${w}주차 ${n}차시 · ${cur.t}`;
-  $('qs').replaceChildren(...cur.q.map((q,i)=>el('fieldset',{className:'card'},el('legend',{textContent:`${i+1}. ${q.q}`}),
-    el('div',{},...q.c.map(c=>el('label',{className:'opt'},el('input',{type:'radio',name:'q'+(i+1),value:c}),el('span',{textContent:c})))))),
-    el('div',{className:'card'},el('label',{htmlFor:'w',textContent:'3. '+cur.w,style:'font-weight:600'}),
-      el('textarea',{id:'w',maxLength:300}),el('p',{className:'hint',textContent:'한두 문장이면 충분합니다. 300자까지 쓸 수 있습니다.'})));
-  $('err').textContent='';$('demo').hidden=!!live();
+const open={}; // 이번 접속에서 연 차시
+const store=(area,k,v)=>{try{return v===undefined?area().getItem(k):area().setItem(k,v)}catch{return null}};
+const tab=()=>sessionStorage,dev=()=>localStorage;
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(s,code){ // 코드가 틀리면 null
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(s.id+':'+code),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(s.s),iterations:300000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(s.v)},key,bytes(s.d))))}catch{return null}
 }
+async function show(id){
+  const s=cur=DATA.find(s=>s.id===id)||DATA[0];
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.id===s.id);
+  const [w,n]=s.id.split('-');
+  $('title').textContent=$('gtitle').textContent=`${w}주차 ${n}차시 · ${s.t}`;
+  $('done').hidden=true;$('quiz').hidden=false;
+  $('gerr').textContent='';$('code').value='';
+  $('form').hidden=!open[s.id];$('gate').hidden=!!open[s.id];
+  const saved=store(tab,'code-'+s.id);
+  if(!open[s.id]&&saved){const o=await unlock(s,saved);if(o)open[s.id]=o;if(cur!==s)return}
+  if(open[s.id])draw(open[s.id]);
+}
+function draw(o){
+  $('gate').hidden=true;$('form').hidden=false;$('err').textContent='';
+  $('qs').replaceChildren(...o.q.map((q,i)=>el('fieldset',{className:'card'},el('legend',{textContent:`${i+1}. ${q.q}`}),
+    el('div',{},...q.c.map(c=>el('label',{className:'opt'},el('input',{type:'radio',name:'q'+(i+1),value:c}),el('span',{textContent:c})))))),
+    el('div',{className:'card'},el('label',{htmlFor:'w',textContent:'3. '+o.w,style:'font-weight:600'}),
+      el('textarea',{id:'w',maxLength:300}),el('p',{className:'hint',textContent:'한두 문장이면 충분합니다. 300자까지 쓸 수 있습니다.'})));
+}
+$('gate').onsubmit=async e=>{
+  e.preventDefault();
+  const s=cur,code=$('code').value.trim(),wait=Math.ceil((+store(dev,'wait')-Date.now())/1000);
+  if(wait>0){$('gerr').textContent=`여러 번 틀렸습니다. ${wait}초 뒤에 다시 입력하세요.`;return}
+  if(!/^\d{2}$/.test(code)){$('gerr').textContent='숫자 두 자리를 입력하세요.';$('code').focus();return}
+  const b=$('gate').querySelector('button');b.disabled=true;$('gerr').textContent='';
+  const o=await unlock(s,code);b.disabled=false;
+  if(o){open[s.id]=o;store(dev,'miss',0);store(tab,'code-'+s.id,code);if(cur===s){draw(o);$('sid').focus()}return}
+  const miss=(+store(dev,'miss')||0)+1;store(dev,'miss',miss%3);
+  if(miss>=3)store(dev,'wait',Date.now()+60000);
+  if(cur!==s)return;
+  $('gerr').textContent=miss>=3?'세 번 틀렸습니다. 1분 뒤에 다시 입력하세요.':'코드가 맞지 않습니다. 차시와 숫자를 확인하세요.';
+  $('code').value='';$('code').focus();
+};
 $('tabs').append(...DATA.map(s=>{const b=el('button',{type:'button',textContent:s.id.replace('-','주 ')+'차시'});b.dataset.id=s.id;
   b.onclick=()=>{if(s.id!==cur.id){history.replaceState(null,'','#'+s.id);show(s.id)}};return b}));
 function send(f,v){ // 실제 폼 전송: 구글의 접수 화면이 새 창에 열린다
@@ -143,14 +127,14 @@ $('form').onsubmit=e=>{
   const miss=[['sid','학번을 입력하세요.',$('sid')],['name','이름을 입력하세요.',$('name')],['q1','1번 답을 고르세요.',document.querySelector('[name=q1]')],['q2','2번 답을 고르세요.',document.querySelector('[name=q2]')],['w','3번 답을 쓰세요.',$('w')]].find(m=>!v[m[0]]);
   if(miss){$('err').textContent=miss[1];miss[2].focus();return}
   $('err').textContent='';
-  if(live())send(live(),v);
-  $('dt').textContent=live()?'새 창을 확인하세요':'연습 제출을 마쳤습니다';
-  $('dm').textContent=live()?'새로 열린 구글 화면에 응답이 기록되었다는 안내가 보이면 제출된 것입니다. 안내가 없으면 다시 제출하세요.':'실제로는 아래 내용이 구글 폼으로 전송됩니다.';
+  send(open[cur.id].f,v);
+  $('dt').textContent='새 창을 확인하세요';
+  $('dm').textContent='새로 열린 구글 화면에 응답이 기록되었다는 안내가 보이면 제출된 것입니다. 안내가 없으면 다시 제출하세요.';
   $('dl').replaceChildren(...[['학번·이름',v.sid+' '+v.name],['1번',v.q1],['2번',v.q2],['3번',v.w]].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
   $('quiz').hidden=true;$('done').hidden=false;$('done').focus();scrollTo(0,0);
 };
 $('again').onclick=()=>{$('done').hidden=true;$('quiz').hidden=false};
-$('next').onclick=()=>{$('form').reset();show(cur.id);$('again').onclick();scrollTo(0,0)};
+$('next').onclick=()=>{$('form').reset();show(cur.id);scrollTo(0,0)};
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));
 }
